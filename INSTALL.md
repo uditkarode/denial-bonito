@@ -9,7 +9,7 @@ adb shell getprop ro.product.device
 adb shell logcat -b kernel -d | grep -i 'Successfully bind display panel'
 ```
 
-Confirm `bonito` and `dsi_sofef00_sdc_1080p_cmd_display`. Run the host commands from `out/` after [building the images](README.md#build-on-debian-13-x86-64).
+Confirm `bonito` and `dsi_sofef00_sdc_1080p_cmd_display`. Run the host commands from `out/` after [building the images](README.md#build).
 
 ```sh
 ls -lh userdata.img test.img system.img

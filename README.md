@@ -17,9 +17,9 @@ Tested on one Pixel 3a XL with bootloader `b4s4-0.4-8048689`.
 | Storage | ext4 expanded online to fill `userdata` (about 50 GiB). |
 | Clock | The hardware clock reported 1971. Set the time after installation and check network time sync. |
 
-## Build on Debian 13 (x86-64)
+## Build
 
-Install dependencies as root.
+On Debian, install the build dependencies as root.
 
 ```sh
 apt-get install ca-certificates curl gnupg python3 zstd cpio debian-archive-keyring \
