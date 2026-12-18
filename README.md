@@ -34,6 +34,6 @@ bash build.sh
 
 ## Install
 
-Use an unlocked bootloader with slot B active. **Flashing erases all user data.**
+Flashing requires an unlocked bootloader and **erases all user data**.
 
 Follow [INSTALL.md](INSTALL.md) to flash the images in `out/`.

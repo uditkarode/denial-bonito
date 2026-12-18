@@ -26,17 +26,17 @@ fastboot -s "$SERIAL" getvar unlocked
 fastboot -s "$SERIAL" getvar current-slot
 ```
 
-Proceed with `bonito`, an unlocked bootloader and slot `b`.
+Confirm `bonito` and an unlocked bootloader. Note the current slot (`a` or `b`). Fastboot selects that slot for `dtbo` and `boot`.
 
 ## 2. Flash the installer
 
-**Erase `dtbo_b` and flash `test.img` in the same fastboot session.** Rebooting midway can cause a boot loop.
+**Erase `dtbo` and flash `test.img` in the same fastboot session.** Rebooting midway can cause a boot loop.
 
 ```sh
-fastboot -s "$SERIAL" erase dtbo_b &&
+fastboot -s "$SERIAL" erase dtbo &&
 fastboot -s "$SERIAL" erase userdata &&
 fastboot -s "$SERIAL" -S 128M flash userdata userdata.img &&
-fastboot -s "$SERIAL" flash boot_b test.img &&
+fastboot -s "$SERIAL" flash boot test.img &&
 fastboot -s "$SERIAL" reboot
 ```
 
@@ -56,10 +56,10 @@ systemctl is-active denial.service
 findmnt -rn -o SOURCE /
 grep '^PARTNAME=' /sys/class/block/mmcblk0p72/uevent
 qbootctl -c
-qbootctl -n 1
+qbootctl
 ```
 
-Confirm `bonito-sdc`, `active`, root on `/dev/mmcblk0p72`, `PARTNAME=userdata` and slot B (1). If the success check fails after a healthy boot, run `qbootctl -m` and retry `qbootctl -n 1`.
+Confirm `bonito-sdc`, `active`, root on `/dev/mmcblk0p72` and `PARTNAME=userdata`. Check that the current slot matches fastboot and shows `Successful: 1`. If it shows `0` after a healthy boot, run `qbootctl -m` and check again.
 
 Set the serial login password.
 
@@ -86,9 +86,9 @@ systemctl reboot --reboot-argument=bootloader --no-block
 exit
 ```
 
-## 4. Flash `system.img` to `boot_b`
+## 4. Flash `system.img` to `boot`
 
-On the host, confirm `bonito` and slot `b`.
+On the host, confirm `bonito` and the same slot you recorded in step 1.
 
 ```sh
 fastboot -s "$SERIAL" getvar product
@@ -96,7 +96,7 @@ fastboot -s "$SERIAL" getvar current-slot
 ```
 
 ```sh
-fastboot -s "$SERIAL" flash boot_b system.img &&
+fastboot -s "$SERIAL" flash boot system.img &&
 fastboot -s "$SERIAL" reboot
 ```
 
@@ -106,13 +106,13 @@ Check touch input in Denial. Reconnect over serial and log in as root.
 cat /proc/cmdline
 systemctl is-active denial.service serial-getty@ttyGS0.service
 systemctl is-enabled bonito-test.service
-qbootctl -n 1
+qbootctl
 ```
 
-Expect `bonito.mode=system`, two active services, `disabled` for the test shell and a successful slot B.
+Expect `bonito.mode=system`, two active services, `disabled` for the test shell and a successful boot on the same slot.
 
 ## Recovery
 
-- **Boot loop** — Hold Power and Volume Down to enter fastboot. Confirm slot B and reflash `boot_b` with `test.img` during setup or `system.img` after setup.
+- **Boot loop** — Hold Power and Volume Down to enter fastboot. Confirm the slot from step 1 and reflash `boot` with `test.img` during setup or `system.img` after setup.
 - **Installer failure** — Run `touch /run/connected` in the USB diagnostic shell within three minutes to keep it open. Check `/rootfs/install/provision.log` and `/rootfs/install/kernel.log`.
 - **Stock firmware** — Follow [Google’s factory image instructions](https://developers.google.com/android/images#bonito).
