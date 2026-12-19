@@ -1,0 +1,79 @@
+
+pkgname=denial
+pkgver=0.7.5
+pkgrel=1.1
+pkgdesc='Flutter-native Wayland compositor and desktop shell'
+arch=('aarch64')
+url='https://github.com/denialwm/denial'
+license=(
+  'GPL-3.0-or-later'
+  'Apache-2.0'
+  'CC-BY-SA-4.0'
+  'GPL-3.0-only'
+  'OFL-1.1'
+)
+_flutter_generation='3.50.3.denial1'
+depends=(
+  'adobe-source-han-sans-cn-fonts'
+  'bash'
+  'coreutils'
+  'ddcutil'
+  'denial-flutter-engine'
+  "denial-flutter-engine-abi=${_flutter_generation}"
+  'dbus'
+  'fontconfig'
+  'glibc'
+  'git'
+  'libgcc'
+  'libglvnd'
+  'libinput'
+  'libpulse'
+  'libxkbcommon'
+  'mesa'
+  'noto-fonts-emoji'
+  'pam'
+  'polkit'
+  'wayland'
+  'rtkit'
+  'seatd'
+  'systemd-libs'
+  'vulkan-driver'
+  'vulkan-icd-loader'
+  'xkeyboard-config'
+  'xdg-desktop-portal'
+  'xdg-desktop-portal-gtk'
+  'xdg-desktop-portal-wlr'
+  'xorg-xwayland'
+  'zenity'
+)
+optdepends=(
+  'fprintd: fingerprint unlock and enrollment'
+  'sudo: fingerprint enrollment where a Gatekeeper keeps the lock PIN'
+  'iw: set the Wi-Fi country in Settings'
+  'iwd: Wi-Fi controls without NetworkManager'
+  'lact: AMD GPU performance controls'
+  'networkmanager: Wi-Fi and network controls through NetworkManager'
+  'modemmanager: mobile signal status and SIM PIN unlock'
+  'pipewire-pulse: desktop audio controls'
+  'power-profiles-daemon: system power profiles'
+  'sddm: graphical login and session selection'
+  'upower: battery and power status'
+  'wireless-regdb: set the Wi-Fi country in Settings'
+  'denial-plugin-manager: develop, install, and compose Denial plugins'
+)
+conflicts=('denial-git' 'denial-app-settings')
+replaces=('denial-app-settings')
+backup=(
+  'etc/denial/outputs.conf'
+  'etc/denial/session.conf'
+  'etc/xdg/xdg-desktop-portal-wlr/Denial'
+)
+options=('!strip' '!debug')
+source=("denial-$pkgver-1-aarch64.pkg.tar.zst")
+noextract=("${source[@]}")
+sha256sums=('0fe8d2d97df23575b8dbfc583e541589ad2826c8cf9f7a0354909d26d8dc4e9a')
+
+package() {
+    bsdtar -xf "$srcdir/${source[0]}" -C "$pkgdir" usr etc
+    install -m755 "$startdir/deniald" "$pkgdir/usr/bin/deniald"
+}

@@ -1,0 +1,152 @@
+diff --git a/compositor/src/bin/deniald/wayland_frontend/insets.rs b/compositor/src/bin/deniald/wayland_frontend/insets.rs
+index ee62017..14f7b80 100644
+--- a/compositor/src/bin/deniald/wayland_frontend/insets.rs
++++ b/compositor/src/bin/deniald/wayland_frontend/insets.rs
+@@ -124,6 +124,39 @@ pub(super) const MOBILE_STATUS_INSET: i32 = 48;
+ /// window: twice the pill's centre line (`gesturePillCentre` in the shell).
+ const MOBILE_HOME_INSET: u32 = 24;
+ 
++struct MobileLayout {
++    content: Rectangle<i32, Logical>,
++    top: i32,
++    bottom: i32,
++}
++
++fn mobile_layout(
++    mut content: Rectangle<i32, Logical>,
++    reserve_bars: bool,
++    keyboard_height: Option<u32>,
++) -> MobileLayout {
++    let mut top = 0;
++    let mut bottom = 0;
++    if reserve_bars {
++        top = MOBILE_STATUS_INSET.min((content.size.h - 1).max(0));
++        content.loc.y += top;
++        content.size.h -= top;
++        if keyboard_height.is_none() {
++            bottom = (MOBILE_HOME_INSET as i32).min((content.size.h - 1).max(0));
++            content.size.h -= bottom;
++        }
++    }
++    if let Some(height) = keyboard_height {
++        let height = i32::try_from(height).unwrap_or(i32::MAX);
++        content.size.h = content.size.h.saturating_sub(height).max(1);
++    }
++    MobileLayout {
++        content,
++        top,
++        bottom,
++    }
++}
++
+ struct SelfManagedInsets;
+ 
+ pub(super) fn self_managed(surface: &WlSurface) -> bool {
+@@ -587,6 +620,11 @@ impl WaylandFrontend {
+         &self,
+         window: &Window,
+     ) -> Option<Rectangle<i32, Logical>> {
++        self.mobile_window_layout(window)
++            .map(|layout| layout.content)
++    }
++
++    fn mobile_window_layout(&self, window: &Window) -> Option<MobileLayout> {
+         if !self.mobile_shell
+             || ManagedWindow::new(window).is_some_and(|window| window.facts().override_redirect)
+         {
+@@ -614,22 +652,14 @@ impl WaylandFrontend {
+         if output.is_some_and(|output| self.output_is_desk(output)) {
+             return None;
+         }
+-        let mut geometry = output
++        let geometry = output
+             .or_else(|| self.phone_output())
+             .map(|output| output.logical_geometry)
+             .or_else(|| self.fallback_output_geometry())?;
+-        let top = if self_managed(&root) || self.mobile_fullscreen(&root) {
+-            0
+-        } else {
+-            MOBILE_STATUS_INSET.min((geometry.size.h - 1).max(0))
+-        };
+-        geometry.loc.y += top;
+-        geometry.size.h -= top;
+-        if self.keyboard_insets.resized.as_ref() == Some(&root) {
+-            let height = i32::try_from(self.keyboard_insets.height).unwrap_or(i32::MAX);
+-            geometry.size.h = geometry.size.h.saturating_sub(height).max(1);
+-        }
+-        Some(geometry)
++        let reserve_bars = !self_managed(&root) && !self.mobile_fullscreen(&root);
++        let keyboard = (self.keyboard_insets.resized.as_ref() == Some(&root))
++            .then_some(self.keyboard_insets.height);
++        Some(mobile_layout(geometry, reserve_bars, keyboard))
+     }
+ 
+     fn mobile_fullscreen(&self, root: &WlSurface) -> bool {
+@@ -681,17 +711,6 @@ impl WaylandFrontend {
+         );
+     }
+ 
+-    pub(super) fn mobile_window_inset(&self, window: &Window) -> i32 {
+-        let Some(geometry) = self.mobile_window_geometry(window) else {
+-            return 0;
+-        };
+-        self.output_for_geometry(geometry).map_or(0, |output| {
+-            (geometry.loc.y - output.logical_geometry.loc.y).max(0)
+-        })
+-    }
+-}
+-
+-impl WaylandFrontend {
+     /// Project a larger window canvas around the original client buffer. The
+     /// engine draws the reserved strip inside the root TextureLayer; client
+     /// DMA-BUF imports, storage, and buffer-only updates remain unchanged.
+@@ -702,7 +721,9 @@ impl WaylandFrontend {
+         layers: &mut [SurfaceLayerDescription],
+         textures: &mut [ExternalTextureFrame],
+     ) -> Rectangle<i32, Logical> {
+-        let top = self.mobile_window_inset(window);
++        let Some(MobileLayout { top, bottom, .. }) = self.mobile_window_layout(window) else {
++            return content;
++        };
+         if top <= 0 {
+             return content;
+         }
+@@ -720,7 +741,11 @@ impl WaylandFrontend {
+         };
+         let frame = Rectangle::new(
+             (content.loc.x, content.loc.y - top).into(),
+-            (content.size.w, content.size.h.saturating_add(top)).into(),
++            (
++                content.size.w,
++                content.size.h.saturating_add(top).saturating_add(bottom),
++            )
++                .into(),
+         );
+         let scale = self
+             .output_for_geometry(self.window_geometry_target(window))
+diff --git a/compositor/src/bin/deniald/wayland_frontend/insets/tests.rs b/compositor/src/bin/deniald/wayland_frontend/insets/tests.rs
+index 627b0e0..55eea6a 100644
+--- a/compositor/src/bin/deniald/wayland_frontend/insets/tests.rs
++++ b/compositor/src/bin/deniald/wayland_frontend/insets/tests.rs
+@@ -335,3 +335,21 @@ fn dialog_keeps_parent_and_receives_mobile_states_and_size() {
+     assert_eq!(&event[5..], &EDGES.map(|edge| edge as u32));
+     assert!(fixture.configure((360, 752)).is_empty());
+ }
++
++#[test]
++fn phone_layout_keeps_the_home_strip_clear() {
++    let output = Rectangle::from_size((360, 720).into());
++    let layout = mobile_layout(output, true, None);
++    assert_eq!(
++        layout.content,
++        Rectangle::new((0, 48).into(), (360, 648).into())
++    );
++    assert_eq!(layout.content.size.h + layout.top + layout.bottom, 720);
++    let typing = mobile_layout(output, true, Some(300));
++    assert_eq!((typing.content.size.h, typing.bottom), (372, 0));
++    let edge_to_edge = mobile_layout(output, false, None);
++    assert_eq!(edge_to_edge.content, output);
++    assert_eq!((edge_to_edge.top, edge_to_edge.bottom), (0, 0));
++    let tiny = mobile_layout(Rectangle::from_size((60, 50).into()), true, None);
++    assert_eq!((tiny.content.size.h, tiny.bottom), (1, 1));
++}

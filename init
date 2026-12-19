@@ -8,11 +8,8 @@ mount -t sysfs sysfs /sys
 mount -t tmpfs tmpfs /run
 mkdir -p /dev/pts
 mount -t devpts devpts /dev/pts
-echo "Denial | Pixel 3a XL | $(cat /mode)"
-mode=$(cat /mode)
-cat /proc/device-tree/model
 while read -r mod; do
-    insmod "/modules/$mod.ko" || echo "$mod failed" >> /run/early.log
+    insmod "/modules/$mod.ko" || echo "Failed to load $mod"
 done < /modules/load
 setup_console() {
     mount -t configfs configfs /sys/kernel/config
@@ -28,22 +25,14 @@ setup_console() {
     echo Console > configs/c.1/strings/0x409/configuration
     ln -s "$gadget/functions/acm.usb0" configs/c.1/
     for _ in $(seq 1 25); do
-        udc=$(ls /sys/class/udc | head -1)
-        if [ -n "$udc" ]; then echo "$udc" > UDC && break; fi
+        for udc in /sys/class/udc/*; do
+            [ -e "$udc" ] && echo "${udc##*/}" > UDC && break 2
+        done
         sleep 1
     done
     cd /
 }
 setup_console
-diagnose() {
-    echo 'Temporary Linux boot. Waiting for USB.'
-    (sleep 180; [ -e /run/connected ] || reboot -f) &
-    while true; do
-        setsid sh -c 'exec </dev/ttyGS0 >/dev/ttyGS0 2>&1; stty -echo -icanon min 1 time 0; exec sh'
-        sleep 1
-    done
-}
-[ "$mode" = rescue ] && diagnose
 for _ in $(seq 1 30); do
     block=$(grep -l '^PARTNAME=userdata$' /sys/class/block/mmcblk*/uevent | head -1)
     [ -n "$block" ] && break
@@ -51,26 +40,11 @@ for _ in $(seq 1 30); do
 done
 dev=$(sed -n 's/^DEVNAME=//p' "$block")
 if [ "$dev" = mmcblk0p72 ] && mount -t ext4 -o noatime "/dev/$dev" /rootfs; then
-    if [ "$mode" = test ] && [ ! -e /rootfs/etc/bonito-denial ] && [ -x /rootfs/install/provision.sh ]; then
-        echo "Installing Denial on Pixel 3a XL" > /dev/tty1
-        dmesg > /rootfs/install/kernel.log
-        for d in dev sys proc run; do mount -o rbind "/$d" "/rootfs/$d"; done
-        chroot /rootfs /install/provision.sh > /rootfs/install/provision.log 2>&1 &
-        pid=$!
-        (while kill -0 "$pid" 2>/dev/null; do
-            tail -1 /rootfs/install/provision.log > /dev/tty1
-            sleep 3
-        done) &
-        wait "$pid" || { tail -10 /rootfs/install/provision.log > /dev/tty1; diagnose; }
-        for d in dev sys proc run; do umount -l "/rootfs/$d"; done
-        sync
-    fi
     if [ -f /rootfs/etc/bonito-denial ]; then
         for d in dev sys proc run; do mount -o move "/$d" "/rootfs/$d"; done
         exec switch_root /rootfs /sbin/init
     fi
 fi
 echo 'Missing Denial root filesystem' > /dev/tty1
-[ "$mode" = test ] && diagnose
 sleep 15
 reboot -f bootloader

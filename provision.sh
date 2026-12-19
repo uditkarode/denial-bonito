@@ -1,47 +1,64 @@
 #!/bin/bash
 set -euo pipefail
-cd /install
-sha256sum --quiet -c SHA256SUMS
-export DEBIAN_FRONTEND=noninteractive
-apt-get -y --no-install-recommends install ./*.deb
-rm -f /usr/sbin/policy-rc.d
-dpkg --audit
-depmod -a 7.3.7-sdm670
-if ! id pixel >/dev/null 2>&1; then
-    useradd -m -s /bin/bash -G audio,video,render,plugdev,netdev pixel
-fi
-install -m644 denial.service /etc/systemd/system/
-mkdir -p /etc/systemd/system/denial.service.d
-cat > /etc/systemd/system/denial.service.d/user.conf <<EOF
-[Service]
-User=pixel
-Environment=TERMINAL=foot
-EOF
-printf 'DENIAL_SHELL_PROFILE=mobile\n' >> /etc/denial/session.conf
-echo 'scale=DSI-1,2.5' >> /etc/denial/outputs.conf
-cat > /etc/systemd/system/bonito-test.service <<'EOF'
+cd "$(dirname "$0")"
+root=${1:?Phonewave root required}
+[[ $root == "$PWD/work/cache/image/out/root" && -f $root/etc/arch-release ]]
+release=$(cat work/kernel/include/config/kernel.release)
+modules=$root/usr/lib/modules/$release
+
+cp -a work/kernel-root/lib/modules/. "$root/usr/lib/modules/"
+cp -a work/firmware/usr/lib/firmware/. "$root/usr/lib/firmware/"
+printf 'remoteproc-start=4080000.remoteproc\nrtc-offset=on\n' > "$modules/phone.conf"
+install -Dm644 kernel/rmtfs.conf "$root/etc/systemd/system/rmtfs.service.d/bonito.conf"
+install -Dm644 /dev/stdin "$root/etc/systemd/system/remoteproc-start.service.d/bonito.conf" <<'UNIT'
 [Unit]
-Description=Bonito temporary test console
-ConditionKernelCommandLine=bonito.mode=test
-After=dev-ttyGS0.device
-[Service]
-ExecStart=/bin/bash -c 'stty -echo -icanon min 1 time 0; exec /bin/bash'
-TTYPath=/dev/ttyGS0
-StandardInput=tty-force
-StandardOutput=tty
-StandardError=tty
-Restart=always
-RestartSec=1
-[Install]
-WantedBy=multi-user.target
-EOF
-systemctl disable ssh.service ssh.socket || true
-systemctl mask getty@tty1.service
-systemctl enable NetworkManager systemd-resolved denial.service bonito-test.service
-ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
-ln -sf /usr/share/zoneinfo/Asia/Tokyo /etc/localtime
-echo 'Asia/Tokyo' > /etc/timezone
-echo 'LANG=C.UTF-8' > /etc/default/locale
-systemctl enable qbootctl.service
-echo 'bonito-sdc' > /etc/bonito-denial
-echo 'Installed Denial on bonito'
+Wants=rmtfs.service tqftpserv.service
+After=rmtfs.service tqftpserv.service
+Before=NetworkManager.service
+UNIT
+
+ucm=$root/usr/share/alsa/ucm2
+install -Dm644 -t "$ucm/Google/sargo" audio/{sargo,HiFi}.conf
+install -Dm644 audio/LICENSE "$root/usr/share/licenses/bonito-audio/LICENSE"
+mkdir -p "$ucm/conf.d/sdm660"
+ln -s ../../Google/sargo/sargo.conf "$ucm/conf.d/sdm660/Google Pixel 3a.conf"
+
+printf 'bonito\n' > "$root/etc/hostname"
+printf '\nscale=DSI-1,2.5\n' >> "$root/etc/denial/outputs.conf"
+python3 - "$root" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+for home in ("etc/skel", "var/lib/denial-setup"):
+    path = root / home / ".config/denial/settings.json"
+    settings = json.loads(path.read_text())
+    settings.setdefault("apps", {})["scale"] = 1.0
+    path.write_text(json.dumps(settings, indent=2) + "\n")
+PYTHON
+chroot "$root" systemctl disable sshd.service
+chroot "$root" systemctl enable serial-getty@ttyGS0.service
+chroot "$root" systemctl mask getty@tty1.service
+printf 'units=denial.service serial-getty@ttyGS0.service\nsettle=60\n' > "$root/etc/slot-success.conf"
+
+chroot "$root" pacman -Dk
+chroot "$root" pacman -Q denial denial-flutter-engine epiphany droidloom-base droidloom-runtime droidloom-image
+chroot "$root" /usr/bin/deniald --version
+chroot "$root" /usr/bin/droidloomctl --version
+for module in usb_f_acm panel-samsung-sofef00-bonito rmi_i2c ath10k_snoc snd_soc_sm8250 snd_soc_cs35l36; do
+    modprobe -d "$root/usr" -S "$release" --show-depends "$module" >/dev/null
+done
+for unit in denial.service NetworkManager.service serial-getty@ttyGS0.service phonewave-droidloom.service; do
+    chroot "$root" systemctl is-enabled "$unit"
+done
+test -s "$modules/phone.conf"
+test -s "$root/usr/lib/firmware/qcom/sdm670/sargo/wlanmdsp.mbn.zst"
+test -s "$ucm/conf.d/sdm660/Google Pixel 3a.conf"
+grep -qx User=denial-setup "$root/etc/systemd/system/denial.service.d/user.conf"
+test ! -s "$root/etc/machine-id"
+test ! -e "$root/etc/pacman.d/gnupg"
+private=$(find "$root" -xdev \( -name 'ssh_host_*' -o -name '*.nmconnection' -o -name authorized_keys \) -print -quit)
+[[ -z $private ]] || { echo "Private file in image: $private" >&2; exit 1; }
+[[ -z $(ls -A "$root/home") ]]
+printf 'bonito-sdc\n' > "$root/etc/bonito-denial"

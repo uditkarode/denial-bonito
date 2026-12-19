@@ -1,39 +1,40 @@
 # DenialWM for Pixel 3a XL
 
-[DenialWM](https://github.com/denialwm/denial) on Debian 13 ARM64 for the Pixel 3a XL (`bonito`) with the Samsung SOFEF00 panel.
+[DenialWM](https://github.com/denialwm/denial) 0.7.5 on Arch Linux ARM for `bonito` with the Samsung SOFEF00 panel. The kernel is [linux-perpetua](https://github.com/denialwm/linux-perpetua) 7.3.7 with [SDM670 board support](https://gitlab.com/sdm670-mainline/linux/-/tree/sdm670-v7.3.7).
 
 ## Hardware status
 
-Tested on one Pixel 3a XL with bootloader `b4s4-0.4-8048689`.
-
-| Component | Observed result |
+| Component | Verified on device |
 | --- | --- |
-| Boot | Booted from internal storage and rebooted into Denial. `qbootctl` marked slot B successful. |
-| Graphics | Flutter Impeller used Vulkan through Mesa Turnip on the Adreno 615. |
-| Display | DSI-1 at 1080 × 2160, 60 Hz, 2.5× scale. |
-| Touch | The Synaptics S3706B touchscreen responded to taps on the welcome screen. |
-| Wi-Fi | `wlan0` scanned nearby networks after the Qualcomm services started. |
-| USB | Password-protected serial login worked after reboot. |
-| Storage | ext4 expanded online to fill `userdata` (about 50 GiB). |
-| Clock | The hardware clock reported 1971. Set the time after installation and check network time sync. |
+| Boot | Internal storage, reboot and A/B slot confirmation |
+| Display | 1080 × 2160 at 60 Hz, 2.5× scale |
+| Touch | Taps and navigation gestures |
+| Graphics | Vulkan on Adreno 615 with Mesa Turnip |
+| Wi-Fi | Connected and loaded pages over HTTPS |
+| Audio | Stereo speakers and built-in microphone with the [SDM670 ALSA profile](https://gitlab.com/sdm670-mainline/alsa-ucm-conf/-/tree/1bc42b6e878b4ad807fa60f3a5da13d4801f6346) |
+| USB | Serial console |
+| Web | GNOME Web on Wayland, toolbar above the home indicator |
+| Droidloom | Android Settings with native GPU rendering |
 
 ## Build
 
-On Debian, install the build dependencies as root.
+Use a Linux host with unprivileged user namespaces, subordinate UID/GID ranges and a static ARM64 QEMU interpreter. The build uses [Phonewave](https://github.com/denialwm/phonewave) and an AArch64 cross toolchain.
+
+On Debian with the `arm64` architecture enabled, install the build dependencies as root.
 
 ```sh
-apt-get install ca-certificates curl gnupg python3 zstd cpio debian-archive-keyring \
-    fakeroot kmod e2fsprogs mkbootimg android-sdk-libsparse-utils
+apt-get install build-essential git curl ca-certificates gnupg python3 pkg-config file \
+    gcc-aarch64-linux-gnu g++-aarch64-linux-gnu flex bison bc libssl-dev libelf-dev \
+    libgbm-dev:arm64 libinput-dev:arm64 libseat-dev:arm64 libudev-dev:arm64 libxkbcommon-dev:arm64 \
+    uidmap qemu-user pacman-package-manager makepkg libarchive-tools zstd cpio kmod \
+    e2fsprogs mkbootimg android-sdk-libsparse-utils
 ```
 
-Build as a regular user.
+Run the build as a regular user with [rustup](https://rustup.rs/).
 
 ```sh
+rustup toolchain install 1.98.0 --profile minimal --target aarch64-unknown-linux-gnu
 bash build.sh
 ```
 
-## Install
-
-Flashing requires an unlocked bootloader and **erases all user data**.
-
-Follow [INSTALL.md](INSTALL.md) to flash the images in `out/`.
+Follow [INSTALL.md](INSTALL.md) to flash `out/boot.img` and `out/userdata.img`.

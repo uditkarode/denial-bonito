@@ -1,0 +1,56 @@
+diff --git a/image/build b/image/build
+index c46d337..8177963 100755
+--- a/image/build
++++ b/image/build
+@@ -31,5 +31,5 @@ vault=${PHONEWAVE_VAULT:-/mnt/development/denial-os/device-vault}
+ builds=${DENIAL_BUILDS:-/mnt/development/denial-os/builds}
+ cache=${PHONEWAVE_CACHE:-/mnt/development/phonewave-cache}
+-alarm_mirror=http://mirror.archlinuxarm.org
++alarm_mirror=${ALARM_MIRROR:-https://de3.mirror.archlinuxarm.org}
+ alarm_key=68B3537F39A313B3E574D06777193F152BDBE6A6
+ denial_key=AE4108FA5E91E26BE0EE331E0F5B3AD16E023091
+@@ -67,6 +67,4 @@ verify_with() {  # KEYRING FILE: FILE.sig is a good signature by a key in KEYRIN
+ host() {
+   mkdir -p "$shared/qemu" "$shared/pkg" "$out"
+-  # The init_boot comes last: what it needs is checked first.
+-  "$here/init-boot" --check
+   [ -z "${PHONEWAVE_QEMU:-}" ] || [ -x "$qemu" ] || { echo "PHONEWAVE_QEMU: no $qemu" >&2; exit 1; }
+ 
+@@ -174,4 +172,6 @@ EOF
+     "$0" --inside "${flags[@]}"
+ 
++  if [ -n "${BONITO:-}" ]; then return; fi
++
+   # The init_boot every phone shares.
+   "$here/init-boot" "$out/init_boot.img" ${dev_access:+--dev-access}
+@@ -222,8 +222,8 @@ inside() {
+   if ! gpg --homedir "$gnupg" --list-keys "$denial_key" >/dev/null 2>&1; then
+     rm -rf "$gnupg"
+-    pacman-key --gpgdir "$gnupg" --init
+-    pacman-key --gpgdir "$gnupg" --populate-from "$shared/alarm-keyring" --populate archlinuxarm
+-    pacman-key --gpgdir "$gnupg" --add "$here/rootfs/usr/share/phonewave-system/denial-repo-key.asc"
+-    pacman-key --gpgdir "$gnupg" --lsign-key "$denial_key"
++    pacman-key --config "$out/pacman.conf" --gpgdir "$gnupg" --init
++    pacman-key --config "$out/pacman.conf" --gpgdir "$gnupg" --populate-from "$shared/alarm-keyring" --populate archlinuxarm
++    pacman-key --config "$out/pacman.conf" --gpgdir "$gnupg" --add "$here/rootfs/usr/share/phonewave-system/denial-repo-key.asc"
++    pacman-key --config "$out/pacman.conf" --gpgdir "$gnupg" --lsign-key "$denial_key"
+   fi
+ 
+@@ -251,7 +251,11 @@ inside() {
+   [ -n "$droidloom" ] && { [ -n "$published" ] || compgen -G "$out/repo/droidloom-gapps-*" > /dev/null; } &&
+     list+=(droidloom-gapps)
++  list+=(epiphany foot grim wayland-utils wlopm nftables iptables linux-firmware-atheros)
+   pacman -r "$root" --config "$out/pacman.conf" --gpgdir "$gnupg" --cachedir "$shared/pkg" \
+     --hookdir "$root/etc/pacman.d/hooks" --logfile "$out/pacman.log" \
+     -Sy --noconfirm "${list[@]}"
++  pacman -r "$root" --config "$out/pacman.conf" --gpgdir "$gnupg" --cachedir "$shared/pkg" \
++    --hookdir "$root/etc/pacman.d/hooks" --logfile "$out/pacman.log" \
++    -U --noconfirm "$BONITO"/work/packages/{denial-0.7.5-1.1,droidloom-base-0.1.0-49,droidloom-image-0.1.0-67,droidloom-runtime-0.1.0-67}-aarch64.pkg.tar.zst
+   # This workstation's pacman may write fields the phone's does not know
+   # (CachyOS's %INSTALLED_DB%), which then warns on every command. The phone's
+@@ -338,4 +342,5 @@ EOF
+   fi
+ 
++  "$BONITO/provision.sh" "$root"
+   umount -R "$root/dev" "$root/proc" "$root/run" "$root/tmp"
+   mkdir -p "$root/sys"
