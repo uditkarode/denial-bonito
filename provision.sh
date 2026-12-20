@@ -22,6 +22,7 @@ UNIT
 
 ucm=$root/usr/share/alsa/ucm2
 install -Dm644 -t "$ucm/Google/sargo" audio/{sargo,HiFi}.conf
+install -Dm644 audio/60-droidloom-playback.conf "$root/etc/pipewire/client.conf.d/60-droidloom-playback.conf"
 install -Dm644 audio/60-bonito.conf "$root/etc/wireplumber/wireplumber.conf.d/60-bonito.conf"
 install -Dm644 audio/LICENSE "$root/usr/share/licenses/bonito-audio/LICENSE"
 mkdir -p "$ucm/conf.d/sdm660"
