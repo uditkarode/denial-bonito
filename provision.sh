@@ -11,6 +11,7 @@ cp -a work/firmware/usr/lib/firmware/. "$root/usr/lib/firmware/"
 install -Dm644 bluetooth/bonito-bluetooth.service "$root/usr/lib/systemd/system/bonito-bluetooth.service"
 chroot "$root" systemctl enable bonito-bluetooth.service
 printf 'remoteproc-start=4080000.remoteproc\nrtc-offset=on\n' > "$modules/phone.conf"
+install -Dm644 kernel/70-phone-sleep.conf "$modules/systemd/sleep.conf.d/70-phone-sleep.conf"
 install -Dm644 kernel/rmtfs.conf "$root/etc/systemd/system/rmtfs.service.d/bonito.conf"
 install -Dm644 /dev/stdin "$root/etc/systemd/system/remoteproc-start.service.d/bonito.conf" <<'UNIT'
 [Unit]
