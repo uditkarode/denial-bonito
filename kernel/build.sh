@@ -15,6 +15,7 @@ kmake() {
 
 cp kernel/bonito.config "$obj/.config"
 kmake olddefconfig
+grep -qx CONFIG_DEBUG_INFO_BTF=y "$obj/.config" || { echo "Kernel BTF requires pahole 1.22 or later." >&2; exit 1; }
 kmake Image.gz qcom/sdm670-google-bonito-sdc.dtb modules
 release=$(cat "$obj/include/config/kernel.release")
 [[ $release == 7.3.7-perpetua-bonito ]]

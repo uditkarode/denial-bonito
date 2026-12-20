@@ -8,7 +8,7 @@ if (( EUID == 0 )); then
     exit 1
 fi
 for tool in git curl bsdtar zstd cpio make makepkg pacman pacman-key newuidmap newgidmap \
-    cargo python3 aarch64-linux-gnu-gcc aarch64-linux-gnu-strip depmod modprobe mkbootimg mkfs.ext4 img2simg; do
+    cargo python3 aarch64-linux-gnu-gcc aarch64-linux-gnu-strip pahole depmod modprobe mkbootimg mkfs.ext4 img2simg; do
     command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
 if [[ -z ${PHONEWAVE_QEMU:-} ]]; then

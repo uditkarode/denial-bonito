@@ -395,10 +395,10 @@ index 3f8b9eafe16413048974dc09822f7c132003b8e7..608c1c2120c96b4cde101d94d40de635
  		};
 diff --git a/arch/arm64/boot/dts/qcom/sdm670-google-bonito-sdc.dts b/arch/arm64/boot/dts/qcom/sdm670-google-bonito-sdc.dts
 new file mode 100644
-index 0000000000000000000000000000000000000000..461644d5462dabbd7b04fef987b0428c2e5eb737
+index 0000000000000000000000000000000000000000..834cf38e7c733d9b4497595fd689a2f88293626f
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/sdm670-google-bonito-sdc.dts
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,40 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Device tree for Google Pixel 3a XL with the panel connected to the Samsung
@@ -426,6 +426,9 @@ index 0000000000000000000000000000000000000000..461644d5462dabbd7b04fef987b0428c
 +
 +&framebuffer {
 +	height = <2160>;
++	clocks = <&dispcc DISP_CC_MDSS_BYTE0_CLK>,
++		 <&dispcc DISP_CC_MDSS_BYTE0_INTF_CLK>;
++	power-domains = <&dispcc MDSS_GDSC>;
 +};
 +
 +&panel {
@@ -3758,6 +3761,28 @@ index 6ad6c4f5d337293be0feb914f816e876f57d54df..5df2893f56c29d4a845076a961835b99
  	},
  	.pwrsts = PWRSTS_OFF_ON,
  	.flags = HW_CTRL | POLL_CFG_GDSCR,
+diff --git a/drivers/gpu/drm/msm/adreno/a6xx_gpu.c b/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
+index e113dac53485ce34e1ed9da95866136bd6585c6d..a898144a5dd002774dc993b228e859c656df37ef 100644
+--- a/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
++++ b/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
+@@ -11,6 +11,7 @@
+ 
+ #include <linux/bitfield.h>
+ #include <linux/devfreq.h>
++#include <linux/of.h>
+ #include <linux/pm_domain.h>
+ #include <linux/soc/qcom/llcc-qcom.h>
+ 
+@@ -2081,7 +2082,8 @@ static void a6xx_llc_slices_init(struct platform_device *pdev,
+ 		return;
+ 
+ 	a6xx_gpu->llc_slice = llcc_slice_getd(LLCC_GPU);
+-	a6xx_gpu->htw_llc_slice = llcc_slice_getd(LLCC_GPUHTW);
++	if (!of_machine_is_compatible("qcom,sdm670"))
++		a6xx_gpu->htw_llc_slice = llcc_slice_getd(LLCC_GPUHTW);
+ }
+ 
+ #define GBIF_CLIENT_HALT_MASK		BIT(0)
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
 index deb59b5c4d50241de799cc30917302aa4a3a4f8f..67a77a8c480bf2464f297c1d810bed182f5877c3 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
@@ -5130,6 +5155,20 @@ index 8e604697d6c20d692bb1f53d8f33ccf639a95d38..0558041e3697b81ce52679fcbe9240cb
  
  	return 0;
  }
+diff --git a/drivers/pinctrl/qcom/pinctrl-lpass-lpi.c b/drivers/pinctrl/qcom/pinctrl-lpass-lpi.c
+index 5fd4a4eba654de5efacd7aa9ee3f1d59cf60c8c9..a652919c23411bbdf88bd333daed10f475dbfa19 100644
+--- a/drivers/pinctrl/qcom/pinctrl-lpass-lpi.c
++++ b/drivers/pinctrl/qcom/pinctrl-lpass-lpi.c
+@@ -454,6 +454,9 @@ static void lpi_gpio_dbg_show(struct seq_file *s, struct gpio_chip *chip)
+ 	unsigned int i;
+ 
+ 	for (i = 0; i < chip->ngpio; i++, gpio++) {
++		if (!gpiochip_line_is_valid(chip, i))
++			continue;
++
+ 		lpi_gpio_dbg_show_one(s, NULL, chip, i, gpio);
+ 		seq_puts(s, "\n");
+ 	}
 diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
 index 2ae8b9da9005faba9d0562924e5b855d0c8e727e..9b3b8f072c2b4181fce5f2aa78489e4afb8ef950 100644
 --- a/drivers/power/supply/Kconfig

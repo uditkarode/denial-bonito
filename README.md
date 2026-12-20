@@ -28,7 +28,7 @@ On Debian with the `arm64` architecture enabled, install the build dependencies 
 
 ```sh
 apt-get install build-essential git curl ca-certificates gnupg python3 pkg-config file \
-    gcc-aarch64-linux-gnu g++-aarch64-linux-gnu flex bison bc libssl-dev libelf-dev \
+    gcc-aarch64-linux-gnu g++-aarch64-linux-gnu flex bison bc libssl-dev libelf-dev pahole \
     libgbm-dev:arm64 libinput-dev:arm64 libseat-dev:arm64 libudev-dev:arm64 libxkbcommon-dev:arm64 \
     libfontconfig-dev:arm64 libfreetype-dev:arm64 \
     uidmap qemu-user pacman-package-manager makepkg libarchive-tools zstd cpio kmod \
