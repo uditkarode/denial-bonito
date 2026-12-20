@@ -1,0 +1,27 @@
+[Unit]
+Description=Set the Pixel Bluetooth controller's factory address
+After=sys-subsystem-bluetooth-devices-hci0.device
+Before=radio-addr-bluetooth.service bluetooth.service
+ConditionPathExists=/sys/firmware/devicetree/base/chosen/cdt/cdb2/bt_addr
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash -ec '\
+    read -r -d "" addr </sys/firmware/devicetree/base/chosen/cdt/cdb2/bt_addr; \
+    until btmgmt -i 0 info | grep -q "current settings:"; do \
+        if btmgmt -i 0 config | grep -q "missing options:.*public-address"; then \
+            exec btmgmt -i 0 public-addr "$$addr"; \
+        fi; \
+        sleep 0.2; \
+    done'
+TimeoutStartSec=15
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_BLUETOOTH AF_UNIX
+
+[Install]
+WantedBy=bluetooth.target

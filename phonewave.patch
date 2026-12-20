@@ -39,13 +39,13 @@ index c46d337..8177963 100755
 @@ -251,7 +251,11 @@ inside() {
    [ -n "$droidloom" ] && { [ -n "$published" ] || compgen -G "$out/repo/droidloom-gapps-*" > /dev/null; } &&
      list+=(droidloom-gapps)
-+  list+=(epiphany foot grim wayland-utils wlopm nftables iptables linux-firmware-atheros)
++  list+=(epiphany foot grim wayland-utils wlopm nftables iptables linux-firmware-atheros gnome-keyring)
    pacman -r "$root" --config "$out/pacman.conf" --gpgdir "$gnupg" --cachedir "$shared/pkg" \
      --hookdir "$root/etc/pacman.d/hooks" --logfile "$out/pacman.log" \
      -Sy --noconfirm "${list[@]}"
 +  pacman -r "$root" --config "$out/pacman.conf" --gpgdir "$gnupg" --cachedir "$shared/pkg" \
 +    --hookdir "$root/etc/pacman.d/hooks" --logfile "$out/pacman.log" \
-+    -U --noconfirm "$BONITO"/work/packages/{denial-0.7.5-1.1,droidloom-base-0.1.0-49,droidloom-image-0.1.0-67,droidloom-runtime-0.1.0-67}-aarch64.pkg.tar.zst
++    -U --noconfirm "$BONITO"/work/packages/{denial-0.7.5-1.2,droidloom-base-0.1.0-49,droidloom-image-0.1.0-67,droidloom-runtime-0.1.0-67}-aarch64.pkg.tar.zst
    # This workstation's pacman may write fields the phone's does not know
    # (CachyOS's %INSTALLED_DB%), which then warns on every command. The phone's
 @@ -338,4 +342,5 @@ EOF

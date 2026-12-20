@@ -1,0 +1,77 @@
+diff --git a/apps/settings/src/battery.rs b/apps/settings/src/battery.rs
+index 5491323..03f4ab4 100644
+--- a/apps/settings/src/battery.rs
++++ b/apps/settings/src/battery.rs
+@@ -136,15 +136,17 @@ impl Device {
+ 
+ /// The batteries in `devices` as one, if there are any.
+ fn battery(devices: &[Device]) -> Option<Battery> {
+-    let batteries: Vec<&Device> = devices
++    let mut batteries: Vec<&Device> = devices
+         .iter()
+         .filter(|device| {
+             device.get::<u32>("Type") == Some(BATTERY)
+                 && device.get("PowerSupply").unwrap_or(false)
+                 && device.get("IsPresent").unwrap_or(false)
+-                && device.number("EnergyFull") > 0.0
+         })
+         .collect();
++    if batteries.len() > 1 {
++        batteries.retain(|device| device.number("EnergyFull") > 0.0);
++    }
+     if batteries.is_empty() {
+         return None;
+     }
+@@ -182,15 +184,19 @@ fn battery(devices: &[Device]) -> Option<Battery> {
+     Some(Battery {
+         // Each battery's own level, weighed by its size: the gauge's figure
+         // when there is one battery.
+-        level: batteries
+-            .iter()
+-            .map(|device| device.number("Percentage") * device.number("EnergyFull"))
+-            .sum::<f64>()
+-            / full,
++        level: if let [device] = batteries.as_slice() {
++            device.get::<f64>("Percentage").filter(|p| (0.0..=100.0).contains(p))?
++        } else {
++            batteries
++                .iter()
++                .map(|device| device.number("Percentage") * device.number("EnergyFull"))
++                .sum::<f64>()
++                / full
++        },
+         charge,
+-        until: (hours.is_finite() && hours > 0.0).then(|| Duration::from_secs_f64(hours * 3600.0)),
++        until: (full > 0.0 && hours.is_finite() && hours > 0.0).then(|| Duration::from_secs_f64(hours * 3600.0)),
+         power,
+-        health: (design > 0.0).then(|| (full / design * 100.0).min(100.0)),
++        health: (full > 0.0 && design > 0.0).then(|| (full / design * 100.0).min(100.0)),
+         cycles: batteries
+             .iter()
+             .filter_map(|device| device.get::<i32>("ChargeCycles"))
+@@ -405,3 +411,25 @@ fn a_hold_is_read_from_the_charge_behaviour() {
+     assert_eq!(holding("[auto] force-discharge"), None);
+     assert_eq!(holding(""), None);
+ }
++
++#[cfg(test)]
++#[test]
++fn battery_with_percentage_only() {
++    let mut device = Device {
++        path: OwnedObjectPath::try_from("/org/freedesktop/UPower/devices/battery_qcom_battery").unwrap(),
++        properties: [
++            ("Type".to_owned(), OwnedValue::from(BATTERY)),
++            ("PowerSupply".to_owned(), OwnedValue::from(true)),
++            ("IsPresent".to_owned(), OwnedValue::from(true)),
++            ("Percentage".to_owned(), OwnedValue::from(85.0_f64)),
++            ("EnergyFull".to_owned(), OwnedValue::from(0.0_f64)),
++            ("EnergyFullDesign".to_owned(), OwnedValue::from(14.0_f64)),
++        ].into(),
++    };
++    let reading = battery(std::slice::from_ref(&device)).unwrap();
++    assert_eq!(reading.level, 85.0);
++    assert!(reading.health.is_none());
++    assert!(reading.until.is_none());
++    device.properties.insert("IsPresent".into(), OwnedValue::from(false));
++    assert!(battery(&[device]).is_none());
++}

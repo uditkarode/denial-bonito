@@ -8,3 +8,5 @@ export PKG_CONFIG_LIBDIR_aarch64_unknown_linux_gnu=${PKG_CONFIG_LIBDIR_aarch64_u
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build --remap-path-prefix=$PWD=/build/bonito"
 cd work/src/denial/compositor
 cargo build --locked --release --target aarch64-unknown-linux-gnu --features flutter --bin deniald
+cd ../../denial-apps/apps/settings
+cargo build --locked --release --target aarch64-unknown-linux-gnu -p settings

@@ -8,6 +8,8 @@ modules=$root/usr/lib/modules/$release
 
 cp -a work/kernel-root/lib/modules/. "$root/usr/lib/modules/"
 cp -a work/firmware/usr/lib/firmware/. "$root/usr/lib/firmware/"
+install -Dm644 bluetooth/bonito-bluetooth.service "$root/usr/lib/systemd/system/bonito-bluetooth.service"
+chroot "$root" systemctl enable bonito-bluetooth.service
 printf 'remoteproc-start=4080000.remoteproc\nrtc-offset=on\n' > "$modules/phone.conf"
 install -Dm644 kernel/rmtfs.conf "$root/etc/systemd/system/rmtfs.service.d/bonito.conf"
 install -Dm644 /dev/stdin "$root/etc/systemd/system/remoteproc-start.service.d/bonito.conf" <<'UNIT'
@@ -46,7 +48,7 @@ chroot "$root" pacman -Dk
 chroot "$root" pacman -Q denial denial-flutter-engine epiphany droidloom-base droidloom-runtime droidloom-image
 chroot "$root" /usr/bin/deniald --version
 chroot "$root" /usr/bin/droidloomctl --version
-for module in usb_f_acm panel-samsung-sofef00-bonito rmi_i2c ath10k_snoc snd_soc_sm8250 snd_soc_cs35l36; do
+for module in usb_f_acm panel-samsung-sofef00-bonito rmi_i2c ath10k_snoc snd_soc_sm8250 snd_soc_cs35l36 imx363 lc898219xi venus_dec; do
     modprobe -d "$root/usr" -S "$release" --show-depends "$module" >/dev/null
 done
 for unit in denial.service NetworkManager.service serial-getty@ttyGS0.service phonewave-droidloom.service; do

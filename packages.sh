@@ -15,6 +15,9 @@ fetch() {
 vendor=https://raw.githubusercontent.com/TheMuppets/proprietary_vendor_google_bonito/98acd9881f9ed4bfce68edf37ffb59ca2d61a275/proprietary/vendor/firmware
 fetch "$vendor/a630_gmu.bin" b07f90299ff2ae33948fcfd6ed67f53fbd287b5bf85ff2d43db11d4d32c1621f
 fetch "$vendor/a630_sqe.fw" 36298bd53ea3666413d288a3a3f5266f67fcb6db038a0a481af5869d1c17859c
+fetch "$vendor/crbtfw21.tlv" 1c588642e8afde23b6a573abf8788587b689ccec6ad306f6ded46cfd117ac970
+fetch "$vendor/crnv21.bin" afbbb5b21f3dac6aad98559b42fef0e1b70f52d6d6cf946fd7d322483d1ceaf6
+install -Dm644 -t ../firmware/usr/lib/firmware/updates/qca crbtfw21.tlv crnv21.bin
 fw=firmware-google-sargo-220505.008-r11.apk
 fetch "https://mirror.postmarketos.org/postmarketos/main/aarch64/$fw" 456bc5cbb9caddb38c0b7b1c3bc414e51077aa1c93c3e213faa8aa41376a01d5
 tar --warning=no-unknown-keyword --ignore-zeros -xzf "$fw" -C ../firmware usr/lib/firmware/qcom

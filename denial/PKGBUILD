@@ -1,7 +1,7 @@
 
 pkgname=denial
 pkgver=0.7.5
-pkgrel=1.1
+pkgrel=1.2
 pkgdesc='Flutter-native Wayland compositor and desktop shell'
 arch=('aarch64')
 url='https://github.com/denialwm/denial'
@@ -76,4 +76,5 @@ sha256sums=('0fe8d2d97df23575b8dbfc583e541589ad2826c8cf9f7a0354909d26d8dc4e9a')
 package() {
     bsdtar -xf "$srcdir/${source[0]}" -C "$pkgdir" usr etc
     install -m755 "$startdir/deniald" "$pkgdir/usr/bin/deniald"
+    install -m755 "$startdir/settings" "$pkgdir/usr/lib/denial-apps/settings"
 }
