@@ -51,7 +51,7 @@ chroot "$root" pacman -Dk
 chroot "$root" pacman -Q denial denial-flutter-engine epiphany droidloom-base droidloom-runtime droidloom-image
 chroot "$root" /usr/bin/deniald --version
 chroot "$root" /usr/bin/droidloomctl --version
-for module in usb_f_acm panel-samsung-sofef00-bonito rmi_i2c ath10k_snoc snd_soc_sm8250 snd_soc_cs35l36 imx363 lc898219xi venus_dec; do
+for module in usb_f_acm panel-samsung-sofef00-bonito rmi_i2c ath10k_snoc snd_soc_sm8250 snd_soc_cs35l36 imx363 lc898219xi venus_dec qcom_stats; do
     modprobe -d "$root/usr" -S "$release" --show-depends "$module" >/dev/null
 done
 for unit in denial.service NetworkManager.service serial-getty@ttyGS0.service phonewave-droidloom.service; do

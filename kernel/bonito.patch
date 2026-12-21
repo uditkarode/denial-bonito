@@ -1,6 +1,7 @@
 SDM670 device support: https://gitlab.com/sdm670-mainline/linux/-/tree/sdm670-v7.3.7
 10nm DSI PLL power sequencing: Luca Weiss, https://lore.kernel.org/linux-arm-msm/20261218-10nm-phy-fixes-v1-0-d1cf48dbd918@fairphone.com/
 Venus decoder EOS buffer: David Heidelberg, https://lists.openwall.net/linux-kernel/2026/09/28/2956
+SDM670 ALC votes: Michael Auer, https://lists.openwall.net/linux-kernel/2026/11/23/3417
 
 diff --git a/Documentation/devicetree/bindings/arm/qcom.yaml b/Documentation/devicetree/bindings/arm/qcom.yaml
 index 36a0d461a546a42802a1b21af8498870e929289e..8197acb978ab4abe5159922f300975f6ec305175 100644
@@ -1999,7 +2000,7 @@ index c67a0396436b6f5045a72fb1f8ccb408538970a9..ba42d0db9513eff7ccc7111bd9e8dea0
  	height = <2220>;
  };
 diff --git a/arch/arm64/boot/dts/qcom/sdm670.dtsi b/arch/arm64/boot/dts/qcom/sdm670.dtsi
-index 5c60ea36f04a1394fa4c3063cae72c9becbff041..d01f7617a45283f5c8ac4c7d7eb6e009afb3da90 100644
+index 5c60ea36f04a1394fa4c3063cae72c9becbff041..a07c34a34eb834c27ff4969fa98d9931a9e80986 100644
 --- a/arch/arm64/boot/dts/qcom/sdm670.dtsi
 +++ b/arch/arm64/boot/dts/qcom/sdm670.dtsi
 @@ -12,14 +12,21 @@
@@ -3062,6 +3063,15 @@ index 5c60ea36f04a1394fa4c3063cae72c9becbff041..d01f7617a45283f5c8ac4c7d7eb6e009
  		usb_1_hsphy: phy@88e2000 {
  			compatible = "qcom,sdm670-qusb2-phy", "qcom,qusb2-v2-phy";
  			reg = <0 0x088e2000 0 0x400>;
+@@ -1664,7 +2456,7 @@ spmi_bus: spmi@c440000 {
+ 			      <0 0x0c40a000 0 0x26000>;
+ 			reg-names = "core", "chnls", "obsrvr", "intr", "cnfg";
+ 			interrupt-names = "periph_irq";
+-			interrupts = <GIC_SPI 481 IRQ_TYPE_LEVEL_HIGH>;
++			interrupts-extended = <&pdc 1 IRQ_TYPE_LEVEL_HIGH>;
+ 			qcom,ee = <0>;
+ 			qcom,channel = <0>;
+ 			#address-cells = <2>;
 @@ -1673,6 +2465,88 @@ spmi_bus: spmi@c440000 {
  			#interrupt-cells = <4>;
  		};
@@ -3151,7 +3161,7 @@ index 5c60ea36f04a1394fa4c3063cae72c9becbff041..d01f7617a45283f5c8ac4c7d7eb6e009
  		cci: cci@ac4a000 {
  			compatible = "qcom,sdm670-cci", "qcom,msm8996-cci";
  			#address-cells = <1>;
-@@ -2111,6 +2985,53 @@ dispcc: clock-controller@af00000 {
+@@ -2111,6 +2985,58 @@ dispcc: clock-controller@af00000 {
  			#power-domain-cells = <1>;
  		};
  
@@ -3191,7 +3201,7 @@ index 5c60ea36f04a1394fa4c3063cae72c9becbff041..d01f7617a45283f5c8ac4c7d7eb6e009
 +
 +		aoss_qmp: power-management@c300000 {
 +			compatible = "qcom,sdm670-aoss-qmp", "qcom,aoss-qmp";
-+			reg = <0 0x0c300000 0 0x100000>;
++			reg = <0 0x0c300000 0 0xf0000>;
 +			interrupts = <GIC_SPI 389 IRQ_TYPE_EDGE_RISING>;
 +			mboxes = <&apss_shared 0>;
 +
@@ -3202,10 +3212,15 @@ index 5c60ea36f04a1394fa4c3063cae72c9becbff041..d01f7617a45283f5c8ac4c7d7eb6e009
 +			};
 +		};
 +
++		sram@c3f0000 {
++			compatible = "qcom,sdm845-rpmh-stats";
++			reg = <0 0x0c3f0000 0 0x400>;
++		};
++
  		apps_smmu: iommu@15000000 {
  			compatible = "qcom,sdm670-smmu-500", "qcom,smmu-500", "arm,mmu-500";
  			reg = <0 0x15000000 0 0x80000>;
-@@ -2191,6 +3112,12 @@ gladiator_noc: interconnect@17900000 {
+@@ -2191,6 +3117,12 @@ gladiator_noc: interconnect@17900000 {
  			qcom,bcm-voters = <&apps_bcm_voter>;
  		};
  
@@ -3218,7 +3233,7 @@ index 5c60ea36f04a1394fa4c3063cae72c9becbff041..d01f7617a45283f5c8ac4c7d7eb6e009
  		apps_rsc: rsc@179c0000 {
  			compatible = "qcom,rpmh-rsc";
  			reg = <0 0x179c0000 0 0x10000>,
-@@ -2301,12 +3228,213 @@ cpufreq_hw: cpufreq@17d43000 {
+@@ -2301,12 +3233,213 @@ cpufreq_hw: cpufreq@17d43000 {
  			#freq-domain-cells = <1>;
  		};
  
@@ -3432,7 +3447,7 @@ index 5c60ea36f04a1394fa4c3063cae72c9becbff041..d01f7617a45283f5c8ac4c7d7eb6e009
  
  			cdc_pdm_default: cdc-pdm-default-state {
  				clk-pins {
-@@ -2373,5 +3501,300 @@ data2-pins {
+@@ -2373,5 +3506,300 @@ data2-pins {
  				};
  			};
  		};
@@ -7311,3 +7326,86 @@ index 15965cbec70eace7f7f0b01d69c81b0e2a8eac39..72345cce6a9f0b709aee6fafdeacbd85
  	data->is_barbet = of_device_is_compatible(dev->of_node,
  						"google,barbet-sndcard");
  	data->is_hawao = of_device_is_compatible(dev->of_node,
+diff --git a/drivers/interconnect/qcom/bcm-voter.c b/drivers/interconnect/qcom/bcm-voter.c
+index b05350af03207f74af8501bb4a5f243ad5933dd5..38d778c873b2219781c6da528d1047b4a7c4e510 100644
+--- a/drivers/interconnect/qcom/bcm-voter.c
++++ b/drivers/interconnect/qcom/bcm-voter.c
+@@ -9,6 +9,7 @@
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ 
++#include <soc/qcom/cmd-db.h>
+ #include <soc/qcom/rpmh.h>
+ #include <soc/qcom/tcs.h>
+ 
+@@ -368,6 +369,26 @@ static int qcom_icc_bcm_voter_probe(struct platform_device *pdev)
+ 	voter->dev = &pdev->dev;
+ 	voter->np = np;
+ 
++	if (of_machine_is_compatible("google,bonito")) {
++		struct tcs_cmd cmd;
++		u32 addr = cmd_db_read_addr("ALC");
++		int ret;
++
++		if (!addr)
++			return dev_err_probe(voter->dev, -ENOENT, "Missing ALC resource\n");
++
++		/* Replace the bootloader's ALC request with SDM670's active and sleep votes. */
++		tcs_cmd_gen(&cmd, 12, 0, addr, true, true);
++		ret = rpmh_write(voter->dev, RPMH_ACTIVE_ONLY_STATE, &cmd, 1);
++		if (ret)
++			return dev_err_probe(voter->dev, ret, "Failed to set active ALC vote\n");
++
++		tcs_cmd_gen(&cmd, 0, 0, addr, true, false);
++		ret = rpmh_write(voter->dev, RPMH_SLEEP_STATE, &cmd, 1);
++		if (ret)
++			return dev_err_probe(voter->dev, ret, "Failed to set sleep ALC vote\n");
++	}
++
+ 	if (of_property_read_u32(np, "qcom,tcs-wait", &voter->tcs_wait))
+ 		voter->tcs_wait = QCOM_ICC_TAG_ACTIVE_ONLY;
+ 
+diff --git a/sound/soc/codecs/msm8916-wcd-digital.c b/sound/soc/codecs/msm8916-wcd-digital.c
+index cfadea2aa1f7e8a69525c1afedffbba305598233..8da2588ea090f3189a46ba0f3f930b2645bb8d49 100644
+--- a/sound/soc/codecs/msm8916-wcd-digital.c
++++ b/sound/soc/codecs/msm8916-wcd-digital.c
+@@ -1226,6 +1226,31 @@ static void msm8916_wcd_digital_remove(struct platform_device *pdev)
+ 	clk_disable_unprepare(priv->ahbclk);
+ }
+ 
++static int msm8916_wcd_digital_suspend(struct device *dev)
++{
++	struct msm8916_wcd_digital_priv *priv = dev_get_drvdata(dev);
++
++	/* On SDM670 the ADSP supplies MCLK and stays awake while it is requested. */
++	if (of_device_is_compatible(dev->of_node, "qcom,sdm670-wcd-digital-codec"))
++		clk_disable_unprepare(priv->mclk);
++
++	return 0;
++}
++
++static int msm8916_wcd_digital_resume(struct device *dev)
++{
++	struct msm8916_wcd_digital_priv *priv = dev_get_drvdata(dev);
++
++	if (of_device_is_compatible(dev->of_node, "qcom,sdm670-wcd-digital-codec"))
++		return clk_prepare_enable(priv->mclk);
++
++	return 0;
++}
++
++static DEFINE_SIMPLE_DEV_PM_OPS(msm8916_wcd_digital_pm_ops,
++				msm8916_wcd_digital_suspend,
++				msm8916_wcd_digital_resume);
++
+ static const struct of_device_id msm8916_wcd_digital_match_table[] = {
+ 	{ .compatible = "qcom,msm8916-wcd-digital-codec" },
+ 	{ }
+@@ -1237,6 +1262,7 @@ static struct platform_driver msm8916_wcd_digital_driver = {
+ 	.driver = {
+ 		   .name = "msm8916-wcd-digital-codec",
+ 		   .of_match_table = msm8916_wcd_digital_match_table,
++		   .pm = pm_sleep_ptr(&msm8916_wcd_digital_pm_ops),
+ 	},
+ 	.probe = msm8916_wcd_digital_probe,
+ 	.remove = msm8916_wcd_digital_remove,

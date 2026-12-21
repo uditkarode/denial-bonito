@@ -12,7 +12,7 @@
 | Graphics | Vulkan on Adreno 615 with Mesa Turnip |
 | Video | Hardware decoding of VP9 and H.264 |
 | Battery | Charge level, charging status and temperature in Settings |
-| Suspend | Automatic `s2idle` after five minutes of inactivity, timed wake-up |
+| Suspend | Automatic `s2idle`, deep sleep on battery, wake by power button or timer |
 | Cameras | Front and rear sensors detected, rear focus control registered |
 | Wi-Fi | Connected and loaded pages over HTTPS |
 | Bluetooth | Controller powers on with its factory address |
